@@ -10,7 +10,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" sizes="180x180" href="https://yuhiguchi-jpg.github.io/cale-tasks/apple-touch-icon.png">
-<link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -46,6 +45,9 @@ li.done .chk::after{content:"";position:absolute;left:5px;top:1px;width:5px;heig
 .t{word-break:break-word}
 .m{font-size:12px;color:#999;margin-top:2px}
 li.done .t{color:#aaa;text-decoration:line-through}
+.tk{padding:40px 24px;text-align:center;color:#555;font-size:14px}
+.tk input{display:block;width:100%;margin:12px 0;padding:10px;border:1px solid #ddd;border-radius:8px;font:inherit;font-size:16px}
+.tk button{padding:8px 28px;border:1px solid #ddd;border-radius:8px}
 .empty{color:#aaa;font-size:14px;padding:32px 16px;text-align:center}
 .none{color:#ccc;font-size:13px;padding:4px 16px 8px}
 .toggle{display:block;width:100%;text-align:left;font-size:13px;font-weight:600;color:#888;padding:18px 16px 6px}
@@ -591,7 +593,15 @@ const Mock = (() => {
 })();
 
 if (!isMock && !TOKEN) {
-  $('#list').innerHTML = '<p class="empty">合い言葉付きのリンクから開いてください</p>';
+  // 合い言葉が無いとき（ホーム画面から初回起動など）は入力してもらう
+  $('#list').innerHTML = '<form id="tk" class="tk"><p>合い言葉を入力してください</p><input id="tkIn" autocomplete="off" autocapitalize="off" spellcheck="false"><button>開く</button></form>';
+  $('#tk').onsubmit = e => {
+    e.preventDefault();
+    const v = $('#tkIn').value.trim().replace(/^.*[?&]k=/, '');
+    if (!v) return;
+    ls.set('token', v);
+    location.replace(location.pathname + '?k=' + encodeURIComponent(v));
+  };
 } else {
   render();
   renderMenu();
