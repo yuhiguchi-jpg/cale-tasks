@@ -2,41 +2,601 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>カレタス</title>
 <meta name="apple-mobile-web-app-title" content="カレタス">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" sizes="180x180" href="https://yuhiguchi-jpg.github.io/cale-tasks/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://script.google.com">
-<script>
-  const APP = 'https://script.google.com/macros/s/AKfycbxkPk6fqVgy6K_-BVYieN8Y2tafS6RXOAN2qkJ73cg4rvAyEXHvIZ9KLW8UA6pRNz9_/exec';
-  // ホーム画面から起動したとき（?go 付き）はすぐアプリへ
-  if (new URLSearchParams(location.search).has('go')) location.replace(APP);
-</script>
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <style>
-  body{margin:0;background:#fff;color:#111;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
-  main{max-width:420px;margin:0 auto;padding:64px 24px;text-align:center}
-  img{width:96px;height:96px;border-radius:22px;border:1px solid #eee}
-  h1{font-size:20px;margin:16px 0 24px}
-  ol{text-align:left;color:#555;font-size:15px;padding-left:1.2em}
-  a{display:inline-block;margin-top:24px;padding:10px 24px;border:1px solid #ddd;border-radius:8px;color:#111;text-decoration:none}
+*{box-sizing:border-box;margin:0;padding:0}
+html{overflow-y:scroll;scrollbar-gutter:stable}
+html,body{background:#fff;color:#111;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Helvetica Neue",sans-serif;-webkit-text-size-adjust:100%}
+body{max-width:640px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bottom) + 32px)}
+button,select{font:inherit;background:none;border:0;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+header{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #eee;padding:calc(env(safe-area-inset-top) + 6px) 4px 6px}
+.bar{display:flex;align-items:center}
+.icon{width:44px;height:44px;font-size:22px;color:#555;flex:none}
+#title{flex:1;min-width:0;font-size:17px;font-weight:600;padding-left:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sub{display:flex;align-items:center;gap:8px;padding:2px 8px 0}
+.seg{display:flex;border:1px solid #ddd;border-radius:7px;overflow:hidden}
+.seg button{font-size:13px;width:52px;height:28px;line-height:28px;padding:0;text-align:center;color:#666}
+.seg button.on{background:#111;color:#fff}
+#sync{flex:1;min-width:0;text-align:right;font-size:12px;color:#999;padding:4px 0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+#today{flex:none;font-size:13px;width:52px;height:30px;border:1px solid #ddd;border-radius:7px;padding:0}
+main{min-height:100vh}
+
+h2{font-size:13px;font-weight:600;color:#888;padding:18px 16px 6px}
+h2.over{color:#d33}
+h2.now{color:#111}
+ul{list-style:none}
+li{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-bottom:1px solid #f3f3f3;cursor:pointer;-webkit-tap-highlight-color:transparent}
+li:active{background:#fafafa}
+.chk{flex:none;width:22px;height:22px;margin-top:1px;border:2px solid var(--c,#999);border-radius:50%;position:relative}
+li.done .chk{background:#c4c4c4;border-color:#c4c4c4}
+li.done .chk::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.b{flex:1;min-width:0}
+.t{word-break:break-word}
+.m{font-size:12px;color:#999;margin-top:2px}
+li.done .t{color:#aaa;text-decoration:line-through}
+.empty{color:#aaa;font-size:14px;padding:32px 16px;text-align:center}
+.none{color:#ccc;font-size:13px;padding:4px 16px 8px}
+.toggle{display:block;width:100%;text-align:left;font-size:13px;font-weight:600;color:#888;padding:18px 16px 6px}
+
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.wd{font-size:11px;color:#999;text-align:center;padding:8px 0 4px}
+.cell{min-height:64px;border-top:1px solid #f0f0f0;padding:0 2px 4px;cursor:pointer;overflow:hidden}
+.cell .n{font-size:12px;width:22px;height:22px;line-height:22px;text-align:center;margin:3px auto 2px;border-radius:50%}
+.cell.out .n{color:#ccc}
+.cell.now .n{background:#111;color:#fff}
+.cell.sel{background:#f4f4f4}
+.detail{border-top:1px solid #eee;margin-top:4px}
+.ev{font-size:10px;line-height:14px;white-space:nowrap;overflow:hidden;border-left:2px solid var(--c,#999);padding-left:2px;margin-top:1px}
+.ev.done{color:#bbb;text-decoration:line-through}
+.more{font-size:10px;color:#999;padding-left:4px}
+
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:9}
+#menu{position:fixed;top:0;bottom:0;left:0;width:84%;max-width:320px;background:#fff;z-index:10;overflow-y:auto;transform:translateX(-100%);transition:transform .2s;padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px)}
+#menu.open{transform:none}
+.mh{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 8px 16px;border-bottom:1px solid #eee;font-weight:600}
+#menu h3{font-size:12px;font-weight:600;color:#888;padding:18px 16px 6px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:15px}
+.row .k{flex:1}
+.row select,.row input[type=date]{border:1px solid #ddd;border-radius:6px;padding:4px 8px;font:inherit;font-size:14px;background:#fff;color:#111}
+.sw{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:#ddd;position:relative;flex:none;cursor:pointer;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.sw:checked{background:#111}
+.sw:checked::after{left:21px}
+.off{opacity:.35;pointer-events:none}
+.acct{padding:4px 16px 8px;font-size:14px;word-break:break-all}
+.acct small{display:block;color:#999;font-size:12px;margin-top:2px}
+.btn{display:block;margin:4px 16px;padding:8px 0;width:calc(100% - 32px);border:1px solid #ddd;border-radius:7px;font-size:14px;text-align:center}
+.cal{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:15px;cursor:pointer}
+.cal input{width:18px;height:18px;accent-color:#111;flex:none}
+.cal .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.cal .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note{font-size:12px;color:#999;padding:8px 16px;line-height:1.6}
 </style>
 </head>
 <body>
-<main>
-  <img src="icon-512.png" alt="">
-  <h1>カレタス</h1>
-  <ol>
-    <li>Safariの共有ボタンを押す</li>
-    <li>「ホーム画面に追加」を選ぶ</li>
-  </ol>
-  <a id="open" href="#">開く</a>
-</main>
+<header>
+  <div class="bar">
+    <button class="icon" id="menuBtn" aria-label="メニュー">☰</button>
+    <div id="title"></div>
+    <button class="icon" id="prev" aria-label="前へ">‹</button>
+    <button class="icon" id="next" aria-label="次へ">›</button>
+  </div>
+  <div class="sub">
+    <div class="seg" id="views">
+      <button data-v="week">週</button><button data-v="month">月</button>
+    </div>
+    <button id="sync">—</button>
+    <button id="today">今日</button>
+  </div>
+</header>
+<main id="list"></main>
+
+<div id="scrim" hidden></div>
+<nav id="menu" aria-hidden="true">
+  <div class="mh">カレタス<button class="icon" id="closeMenu" aria-label="閉じる">×</button></div>
+
+  <h3>Googleカレンダー</h3>
+  <div class="acct" id="acct">—</div>
+  <button class="btn" id="syncNow">今すぐ同期</button>
+  <h3>表示するカレンダー</h3>
+  <div id="cals"></div>
+
+  <h3>設定</h3>
+  <label class="row"><span class="k">週の開始</span>
+    <select id="weekStart"><option value="1">月曜日</option><option value="0">日曜日</option></select>
+  </label>
+
+  <h3>未完了の持ち越し</h3>
+  <label class="row"><span class="k">翌日に持ち越す</span><input type="checkbox" class="sw" id="carry"></label>
+  <label class="row carry-sub"><span class="k">開始日</span><input type="date" id="carrySince"></label>
+  <label class="row carry-sub"><span class="k">定期的な予定も持ち越す</span><input type="checkbox" class="sw" id="carryRecurring"></label>
+  <p class="note carry-sub">開始日より前の予定は持ち越しません（最大90日前まで）。</p>
+  <p class="note">連携先は、データ取得用のApps ScriptをデプロイしたGoogleアカウントです。別のアカウントにする場合は、そのアカウントでデプロイし直してください。</p>
+</nav>
+
 <script>
-  // 追加時に保存されるURLを ?go 付きにしておく
-  history.replaceState(null, '', location.pathname + '?go');
-  document.getElementById('open').href = APP;
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const hm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const md = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); };
+const W = '日月火水木金土';
+const DAY = 864e5;
+const POLL_MS = 60000;
+
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem('tasks.' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
+  set(k, v) { try { localStorage.setItem('tasks.' + k, JSON.stringify(v)); } catch (_) {} }
+};
+
+function today0() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate() + n); return r; }
+function weekStartOf(d) { const r = new Date(d); r.setDate(r.getDate() - ((r.getDay() - settings.weekStart + 7) % 7)); return r; }
+
+let settings = ls.get('settings', null) || { weekStart: ls.get('weekStart', 1), carry: true, carrySince: '', carryRecurring: true, calendars: [], email: '' };
+let view = ls.get('view', 'week');
+if (view !== 'week' && view !== 'month') view = 'week';
+let sel = today0(); // 月ビューで選択中の日
+let cur = today0();
+let data = null;
+let showDone = false;
+let pending = 0;
+let reqId = 0;
+
+// データは Apps Script の API から取る。合い言葉は URL の ?k= で受け取り端末に保存
+const API = 'https://script.google.com/macros/s/AKfycbxkPk6fqVgy6K_-BVYieN8Y2tafS6RXOAN2qkJ73cg4rvAyEXHvIZ9KLW8UA6pRNz9_/exec';
+const isMock = location.protocol === 'file:';
+const TOKEN = (() => {
+  const q = new URLSearchParams(location.search).get('k') || new URLSearchParams(location.hash.slice(1)).get('k');
+  const t = q || ls.get('token', '');
+  if (t) {
+    ls.set('token', t);
+    // ホーム画面に追加したとき合い言葉付きのURLが保存されるようにする
+    if (!isMock && new URLSearchParams(location.search).get('k') !== t) history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(t));
+  }
+  return t;
+})();
+
+async function api(fn, ...args) {
+  if (isMock) return new Promise((res, rej) => setTimeout(() => { try { res(Mock[fn](...args)); } catch (e) { rej(e); } }, 150));
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ k: TOKEN, fn: fn, args: args })
+  });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  return j.ok;
+}
+
+// ---------- 期間 ----------
+
+function range() {
+  if (view === 'week') { const s = weekStartOf(cur); return [s, addDays(s, 7)]; }
+  const s = weekStartOf(new Date(cur.getFullYear(), cur.getMonth(), 1));
+  return [s, addDays(s, 42)];
+}
+
+function dataFits() {
+  const [a, b] = range();
+  return data && data.from === ymd(a) && data.to === ymd(b);
+}
+
+// その日に掛かる予定
+function onDay(list, d) {
+  const s = d.getTime(), e = addDays(d, 1).getTime();
+  return list.filter(i => i.start < e && (i.end > s || i.start >= s));
+}
+
+// ---------- 端末内キャッシュ（開いた瞬間に前回の内容を出す） ----------
+const CACHE_MAX = 12;
+function rangeKey(a, b) { return 'r:' + ymd(a) + '|' + ymd(b); }
+function cacheGet(k) { return ls.get(k, null); }
+function cachePut(k, v) {
+  ls.set(k, v);
+  const keys = ls.get('rkeys', []).filter(x => x !== k);
+  keys.unshift(k);
+  keys.slice(CACHE_MAX).forEach(x => { try { localStorage.removeItem('tasks.' + x); } catch (_) {} });
+  ls.set('rkeys', keys.slice(0, CACHE_MAX));
+}
+function saveCurrent() { if (data) cachePut('r:' + data.from + '|' + data.to, data); }
+
+async function load() {
+  const id = ++reqId;
+  const [a, b] = range();
+  const key = rangeKey(a, b);
+  if (!dataFits()) {
+    const c = cacheGet(key);
+    if (c) { data = c; render(); }
+  }
+  $('#sync').textContent = '同期中…';
+  try {
+    const r = await api('getRange', ymd(a), ymd(b));
+    if (id !== reqId || pending > 0) return; // 古い応答・チェック送信中は捨てる
+    data = r;
+    cachePut(key, r);
+    $('#sync').textContent = '同期 ' + hm(Date.now());
+  } catch (e) {
+    if (id === reqId) $('#sync').textContent = '同期エラー';
+  }
+  render();
+  if (id === reqId) prefetch();
+}
+
+// 前後の期間を裏で取っておく（未キャッシュのときだけ）
+let prefetching = false;
+async function prefetch() {
+  if (prefetching) return;
+  prefetching = true;
+  const save = cur;
+  const targets = [];
+  for (const n of [1, -1]) {
+    cur = view === 'week' ? addDays(save, 7 * n) : new Date(save.getFullYear(), save.getMonth() + n, 1);
+    targets.push(range());
+  }
+  cur = save;
+  try {
+    for (const [a, b] of targets) {
+      const k = rangeKey(a, b);
+      if (!cacheGet(k)) cachePut(k, await api('getRange', ymd(a), ymd(b)));
+    }
+  } catch (_) {}
+  prefetching = false;
+}
+
+// ---------- 描画 ----------
+
+const byTime = (a, b) => (b.allDay - a.allDay) || (a.start - b.start) || a.title.localeCompare(b.title);
+const openFirst = (a, b) => (a.done - b.done) || byTime(a, b);
+
+function timeLabel(i, withDate) {
+  const dt = withDate ? md(i.start) + ' ' : '';
+  return dt + (i.allDay ? '終日' : hm(i.start) + '–' + hm(i.end));
+}
+
+function row(i, withDate) {
+  const li = document.createElement('li');
+  if (i.done) li.className = 'done';
+  li.innerHTML = '<span class="chk"></span><div class="b"><div class="t"></div><div class="m"></div></div>';
+  li.querySelector('.chk').style.setProperty('--c', i.color || '#999');
+  li.querySelector('.t').textContent = i.title;
+  li.querySelector('.m').textContent = timeLabel(i, withDate) + ' · ' + i.cal;
+  li.onclick = () => toggle(i);
+  return li;
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function list(items, withDate) {
+  const ul = el('ul');
+  items.forEach(i => ul.appendChild(row(i, withDate)));
+  return ul;
+}
+
+function dayLabel(d) { return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + W[d.getDay()] + '）'; }
+
+function renderTitle() {
+  let t;
+  if (view === 'week') { const s = weekStartOf(cur), e = addDays(s, 6); t = md(s) + ' – ' + md(e); }
+  else t = cur.getFullYear() + '年' + (cur.getMonth() + 1) + '月';
+  $('#title').textContent = t;
+  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+  const [a, b] = range(), t0 = today0();
+  const inView = view === 'month'
+    ? cur.getFullYear() === t0.getFullYear() && cur.getMonth() === t0.getMonth()
+    : a <= t0 && t0 < b;
+  $('#today').style.visibility = inView ? 'hidden' : 'visible';
+}
+
+function renderOverdue(main) {
+  const over = data.overdue.filter(i => !i.done).sort(byTime);
+  if (!over.length) return;
+  main.append(el('h2', 'over', '持ち越し ' + over.length), list(over, true));
+}
+
+// 月ビュー下部：選択日の一覧
+function renderSelected(main) {
+  const box = el('div', 'detail');
+  const isToday = sel.getTime() === today0().getTime();
+  box.append(el('h2', isToday ? 'now' : '', dayLabel(sel) + (isToday ? ' 今日' : '')));
+  if (isToday) renderOverdue(box);
+  const items = onDay(data.items, sel);
+  const open = items.filter(i => !i.done).sort(byTime);
+  const done = (isToday ? data.overdue : []).concat(items).filter(i => i.done).sort(byTime);
+  if (open.length) box.append(list(open));
+  else if (!(isToday && data.overdue.some(i => !i.done))) box.append(el('p', 'none', done.length ? 'すべて完了' : '予定なし'));
+  if (done.length) {
+    const b = el('button', 'toggle', (showDone ? '▾ ' : '▸ ') + '完了 ' + done.length);
+    b.onclick = () => { showDone = !showDone; render(); };
+    box.append(b);
+    if (showDone) box.append(list(done, true));
+  }
+  main.append(box);
+}
+
+function renderWeek(main) {
+  renderOverdue(main);
+  const s = weekStartOf(cur), t0 = today0().getTime();
+  for (let k = 0; k < 7; k++) {
+    const d = addDays(s, k);
+    const items = onDay(data.items, d).sort(openFirst);
+    const left = items.filter(i => !i.done).length;
+    const h = el('h2', d.getTime() === t0 ? 'now' : '', dayLabel(d) + (d.getTime() === t0 ? ' 今日' : '') + (items.length ? '  ' + left + '/' + items.length : ''));
+    main.append(h, items.length ? list(items) : el('p', 'none', '—'));
+  }
+}
+
+function renderMonth(main) {
+  const s = weekStartOf(new Date(cur.getFullYear(), cur.getMonth(), 1));
+  const t0 = today0().getTime();
+  const g = el('div', 'mgrid');
+  for (let k = 0; k < 7; k++) g.append(el('div', 'wd', W[(settings.weekStart + k) % 7]));
+  for (let k = 0; k < 42; k++) {
+    const d = addDays(s, k);
+    const c = el('div', 'cell' + (d.getMonth() !== cur.getMonth() ? ' out' : '') + (d.getTime() === t0 ? ' now' : '') + (d.getTime() === sel.getTime() ? ' sel' : ''));
+    c.append(el('div', 'n', d.getDate()));
+    const items = onDay(data.items, d).sort(openFirst);
+    items.slice(0, 2).forEach(i => {
+      const e = el('div', 'ev' + (i.done ? ' done' : ''), i.title);
+      e.style.setProperty('--c', i.color || '#999');
+      c.append(e);
+    });
+    if (items.length > 2) c.append(el('div', 'more', '+' + (items.length - 2)));
+    c.onclick = () => { sel = d; showDone = false; render(); };
+    g.append(c);
+  }
+  main.append(g);
+  renderSelected(main);
+}
+
+function render() {
+  renderTitle();
+  const main = $('#list');
+  if (!dataFits()) { if (!main.firstChild) main.append(el('p', 'empty', '読み込み中…')); return; } // 読み込み中は前の表示を残す
+  main.innerHTML = '';
+  (view === 'week' ? renderWeek : renderMonth)(main);
+}
+
+// ---------- 操作 ----------
+
+async function toggle(i) {
+  const v = !i.done;
+  i.done = v;
+  pending++;
+  render();
+  try {
+    await api('setDone', i.key, v);
+    saveCurrent();
+  } catch (e) {
+    i.done = !v;
+    $('#sync').textContent = '保存に失敗しました';
+  } finally {
+    pending--;
+    render();
+  }
+}
+
+function move(n) {
+  if (view === 'week') cur = addDays(cur, 7 * n);
+  else { cur = new Date(cur.getFullYear(), cur.getMonth() + n, 1); sel = defaultSel(); }
+  showDone = false;
+  render();
+  load();
+}
+
+function defaultSel() {
+  const t0 = today0();
+  return t0.getFullYear() === cur.getFullYear() && t0.getMonth() === cur.getMonth() ? t0 : new Date(cur);
+}
+
+function goToday() { cur = today0(); sel = today0(); showDone = false; render(); load(); }
+
+function setView(v) {
+  view = v;
+  data = null;
+  ls.set('view', v);
+  showDone = false;
+  render();
+  load();
+}
+
+$('#prev').onclick = () => move(-1);
+$('#next').onclick = () => move(1);
+$('#today').onclick = goToday;
+$('#sync').onclick = () => load();
+document.querySelectorAll('#views button').forEach(b => b.onclick = () => {
+  if (b.dataset.v === view) return;
+  if (b.dataset.v === 'month') {
+    // 週→月：今日がその週にあれば今日、なければ表示中の日を選択
+    const t0 = today0(), [a, z] = range();
+    sel = a <= t0 && t0 < z ? t0 : new Date(cur);
+    cur = new Date(sel);
+  }
+  else cur = new Date(sel); // 月→週は選択中の日の週へ
+  setView(b.dataset.v);
+});
+
+// 左右スワイプで前後へ
+let tx = 0, ty = 0;
+document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+document.addEventListener('touchend', e => {
+  if ($('#menu').classList.contains('open')) {
+    if (e.changedTouches[0].clientX - tx < -60) closeMenu();
+    return;
+  }
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) > 70 && Math.abs(dy) < 40) move(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+// 定期同期・復帰時同期。日付が変わっていたら今日に戻す
+let lastDay = ymd(today0());
+function tick() {
+  if (document.hidden) return;
+  const t = ymd(today0());
+  if (t !== lastDay) {
+    const was = ymd(cur) === lastDay || ymd(sel) === lastDay;
+    lastDay = t;
+    if (was) return goToday();
+  }
+  load();
+}
+setInterval(tick, POLL_MS);
+document.addEventListener('visibilitychange', tick);
+
+// ---------- メニュー ----------
+
+function openMenu() {
+  $('#menu').classList.add('open');
+  $('#menu').setAttribute('aria-hidden', 'false');
+  $('#scrim').hidden = false;
+  loadSettings();
+}
+function closeMenu() {
+  $('#menu').classList.remove('open');
+  $('#menu').setAttribute('aria-hidden', 'true');
+  $('#scrim').hidden = true;
+}
+$('#menuBtn').onclick = openMenu;
+$('#closeMenu').onclick = closeMenu;
+$('#scrim').onclick = closeMenu;
+$('#syncNow').onclick = () => { closeMenu(); load(); };
+
+function applySettings(s) {
+  const wsChanged = s.weekStart !== settings.weekStart;
+  settings = s;
+  ls.set('weekStart', s.weekStart);
+  ls.set('settings', s);
+  renderMenu();
+  if (wsChanged) { render(); load(); }
+}
+
+async function loadSettings() {
+  try { applySettings(await api('getSettings')); }
+  catch (e) { $('#acct').textContent = '取得できませんでした'; }
+}
+
+function renderMenu() {
+  const a = $('#acct');
+  a.textContent = settings.email || '—';
+  a.append(el('small', '', '連携中'));
+  $('#weekStart').value = String(settings.weekStart);
+  $('#carry').checked = settings.carry !== false;
+  $('#carrySince').value = settings.carrySince || '';
+  $('#carryRecurring').checked = settings.carryRecurring !== false;
+  document.querySelectorAll('.carry-sub').forEach(e => e.classList.toggle('off', settings.carry === false));
+  const box = $('#cals');
+  box.innerHTML = '';
+  settings.calendars.forEach(c => {
+    const l = el('label', 'cal');
+    const cb = el('input');
+    cb.type = 'checkbox';
+    cb.checked = c.on;
+    cb.value = c.id;
+    cb.onchange = () => save({ calendars: [...box.querySelectorAll('input:checked')].map(x => x.value) });
+    const dot = el('span', 'dot');
+    dot.style.background = c.color;
+    l.append(cb, dot, el('span', 'nm', c.name));
+    box.append(l);
+  });
+}
+
+async function save(patch) {
+  try {
+    applySettings(await api('saveSettings', patch));
+    data = null;
+    render();
+    load();
+  } catch (e) {
+    $('#sync').textContent = '設定の保存に失敗しました';
+  }
+}
+$('#weekStart').onchange = e => save({ weekStart: Number(e.target.value) });
+$('#carry').onchange = e => save({ carry: e.target.checked });
+$('#carrySince').onchange = e => { if (e.target.value) save({ carrySince: e.target.value }); };
+$('#carryRecurring').onchange = e => save({ carryRecurring: e.target.checked });
+
+// ---------- ローカル確認用のダミーデータ（Apps Script 上では使われない） ----------
+const Mock = (() => {
+  const store = {};
+  const cfg = { weekStart: 1, carry: true, carrySince: ymd(addDays(today0(), -3)), carryRecurring: true, off: { holiday: true } };
+  const cals = [
+    { id: 'work', name: '仕事', color: '#4285f4' },
+    { id: 'me', name: '個人', color: '#33b679' },
+    { id: 'holiday', name: '日本の祝日', color: '#0b8043' }
+  ];
+  const at = (off, h) => { const d = addDays(today0(), off); d.setHours(h); return d.getTime(); };
+  const all = [];
+  const ev = (k, title, off, h1, h2, cal, allDay) => all.push({
+    key: 'd|' + k, title, cal, allDay: !!allDay, recurring: /^(asa|gym|mtg)/.test(k),
+    start: allDay ? at(off, 0) : at(off, h1), end: allDay ? at(off + 1, 0) : at(off, h2)
+  });
+  for (let o = -40; o <= 40; o++) {
+    const wd = addDays(today0(), o).getDay();
+    if (wd > 0 && wd < 6) ev('asa' + o, '朝会', o, 9, 10, 'work');
+    if (wd === 2 || wd === 4) ev('gym' + o, 'ジム', o, 19, 20, 'me');
+    if (o % 5 === 0) ev('mtg' + o, '打ち合わせ', o, 14, 15, 'work');
+  }
+  ev('a', '見積書を送付', -1, 15, 16, 'work');
+  ev('b', '請求書チェック', -2, 0, 0, 'work', true);
+  ev('f', '週報提出', 0, 0, 0, 'work', true);
+  ev('h', '冬至', 12, 0, 0, 'holiday', true);
+  const on = c => !cfg.off[c];
+  const settingsOut = () => ({
+    email: 'you@example.com', weekStart: cfg.weekStart, carry: cfg.carry, carrySince: cfg.carrySince, carryRecurring: cfg.carryRecurring,
+    calendars: cals.map(c => Object.assign({ on: on(c.id) }, c))
+  });
+  return {
+    getRange(f, t) {
+      const p = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+      const s = p(f), e = p(t), t0 = today0().getTime();
+      const mk = i => Object.assign({}, i, {
+        done: !!store[i.key],
+        cal: cals.find(c => c.id === i.cal).name,
+        color: cals.find(c => c.id === i.cal).color
+      });
+      const vis = all.filter(i => on(i.cal));
+      const from = Math.max(p(cfg.carrySince), t0 - 90 * DAY);
+      return {
+        from: f, to: t,
+        items: vis.filter(i => i.start < e && i.end > s).map(mk),
+        overdue: cfg.carry && s <= t0 && t0 < e ? vis.filter(i => i.start >= from && i.end <= t0 && !store[i.key] && (cfg.carryRecurring || !i.recurring)).map(mk) : []
+      };
+    },
+    setDone(k, v) { store[k] = v; return true; },
+    getSettings: settingsOut,
+    saveSettings(p) {
+      if (p.calendars) cals.forEach(c => { cfg.off[c.id] = p.calendars.indexOf(c.id) < 0; });
+      if (p.weekStart != null) cfg.weekStart = p.weekStart;
+      ['carry', 'carrySince', 'carryRecurring'].forEach(k => { if (p[k] != null) cfg[k] = p[k]; });
+      return settingsOut();
+    }
+  };
+})();
+
+if (!isMock && !TOKEN) {
+  $('#list').innerHTML = '<p class="empty">合い言葉付きのリンクから開いてください</p>';
+} else {
+  render();
+  renderMenu();
+  load().then(loadSettings);
+}
 </script>
 </body>
 </html>
