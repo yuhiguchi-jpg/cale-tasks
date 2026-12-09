@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>カレタス</title>
+<meta name="apple-mobile-web-app-title" content="カレタス">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://script.google.com">
+<script>
+  const APP = 'https://script.google.com/macros/s/AKfycbxkPk6fqVgy6K_-BVYieN8Y2tafS6RXOAN2qkJ73cg4rvAyEXHvIZ9KLW8UA6pRNz9_/exec';
+  // ホーム画面から起動したとき（?go 付き）はすぐアプリへ
+  if (new URLSearchParams(location.search).has('go')) location.replace(APP);
+</script>
+<style>
+  body{margin:0;background:#fff;color:#111;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+  main{max-width:420px;margin:0 auto;padding:64px 24px;text-align:center}
+  img{width:96px;height:96px;border-radius:22px;border:1px solid #eee}
+  h1{font-size:20px;margin:16px 0 24px}
+  ol{text-align:left;color:#555;font-size:15px;padding-left:1.2em}
+  a{display:inline-block;margin-top:24px;padding:10px 24px;border:1px solid #ddd;border-radius:8px;color:#111;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <img src="icon-512.png" alt="">
+  <h1>カレタス</h1>
+  <ol>
+    <li>Safariの共有ボタンを押す</li>
+    <li>「ホーム画面に追加」を選ぶ</li>
+  </ol>
+  <a id="open" href="#">開く</a>
+</main>
+<script>
+  // 追加時に保存されるURLを ?go 付きにしておく
+  history.replaceState(null, '', location.pathname + '?go');
+  document.getElementById('open').href = APP;
+</script>
+</body>
+</html>
